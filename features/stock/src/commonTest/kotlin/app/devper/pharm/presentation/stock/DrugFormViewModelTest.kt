@@ -372,4 +372,46 @@ class DrugFormViewModelTest {
         vm.dismissError()
         assertNull(vm.state.value.errorState)
     }
+
+    @Test
+    fun editing_a_drug_keeps_the_tier_prices_of_its_alt_units() = runVmTest { dispatchers ->
+        val box = AltUnit(
+            name = "box",
+            factor = 10,
+            sellPrice = Money(50.0),
+            prices = mapOf("retail" to Money(50.0), "wholesale" to Money(42.0)),
+        )
+        val (vm, repo) = newVm(dispatchers, FakeDrugRepository(seed = listOf(drug(altUnits = listOf(box)))))
+        vm.init(DrugFormMode.Edit("d1"))
+        advanceUntilIdle()
+
+        vm.onAltUnitSellPrice(0, "55")
+        vm.submit()
+        advanceUntilIdle()
+
+        val sent = assertNotNull(repo.lastUpdate).altUnits.single()
+        assertEquals(Money(42.0), sent.prices["wholesale"])
+        assertEquals(Money(55.0), sent.sellPrice)
+        assertNull(sent.prices["retail"])
+    }
+
+    @Test
+    fun an_alt_unit_given_another_factor_drops_its_old_tier_prices() = runVmTest { dispatchers ->
+        val box = AltUnit(
+            name = "box",
+            factor = 10,
+            sellPrice = Money(50.0),
+            prices = mapOf("retail" to Money(50.0), "wholesale" to Money(42.0)),
+        )
+        val (vm, repo) = newVm(dispatchers, FakeDrugRepository(seed = listOf(drug(altUnits = listOf(box)))))
+        vm.init(DrugFormMode.Edit("d1"))
+        advanceUntilIdle()
+
+        vm.onAltUnitFactor(0, "20")
+        vm.onAltUnitSellPrice(0, "100")
+        vm.submit()
+        advanceUntilIdle()
+
+        assertEquals(emptyMap(), assertNotNull(repo.lastUpdate).altUnits.single().prices)
+    }
 }

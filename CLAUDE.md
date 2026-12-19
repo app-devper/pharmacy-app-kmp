@@ -188,9 +188,10 @@ license headers required by upstream libraries.
     converts UTC → Bangkok when offset marker present; passes through
     naked datetimes for round-trip safety.
   - `String?.parseLocalDateOrNull()` accepts both `YYYY-MM-DD` and full
-    datetime (`2027-06-30T00:00:00Z` → `LocalDate(2027,6,30)` via
-    `take(10)` fallback — backend sends `time.Time` for date-only fields
-    like `expiry_date`).
+    datetime. A datetime with `Z` or an offset is read as its Bangkok day:
+    pharmacy-api stores a date-only field (`expiry_date`, `receive_date`)
+    as midnight in the shop's zone, so `2027-06-29T17:00:00Z` →
+    `LocalDate(2027,6,30)`. Only a naked datetime falls back to `take(10)`.
   - `isoDateTimeToBuddhist` / `localDateTimeToBuddhist` /
     `isoDateToBuddhist` / `localDateToBuddhist`
     (`:core:ui/ui/format/DateFormat.kt`) for Thai display

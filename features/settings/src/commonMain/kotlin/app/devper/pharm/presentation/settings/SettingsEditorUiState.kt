@@ -72,6 +72,7 @@ data class SettingsEditorUiState(
     val localeChangeApplied: Boolean = false,
     override val loading: Boolean = false,
     val saving: Boolean = false,
+    val loaded: Boolean = false,
     val messageState: CommonUiStateMessage? = null,
     val errorState: AppException? = null,
 ) : LoadableUiState<SettingsEditorUiState> {
@@ -82,7 +83,7 @@ data class SettingsEditorUiState(
 
     val dirty: Boolean get() = form != baseline
     val canSave: Boolean
-        get() = !saving && !loading && dirty && form.valid
+        get() = loaded && !saving && !loading && dirty && form.valid
     val tabSaves: Boolean get() = tab.saves
 }
 

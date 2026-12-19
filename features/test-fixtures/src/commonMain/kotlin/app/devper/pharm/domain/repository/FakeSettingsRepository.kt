@@ -19,6 +19,9 @@ class FakeSettingsRepository(
     private val settingsState = MutableStateFlow(initialSettings)
     override val settings: StateFlow<Settings> = settingsState.asStateFlow()
 
+    private val loadedState = MutableStateFlow(false)
+    override val loaded: StateFlow<Boolean> = loadedState.asStateFlow()
+
     var refreshCallCount: Int = 0
         private set
     var lastUpdate: UpdateSettingsParam? = null
@@ -27,6 +30,7 @@ class FakeSettingsRepository(
     override suspend fun refresh(): Settings {
         refreshCallCount++
         if (refreshThrows) throw ServerException("refresh failed")
+        loadedState.value = true
         return settingsState.value
     }
 
