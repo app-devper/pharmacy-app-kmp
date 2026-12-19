@@ -8,6 +8,8 @@ interface SettingsRepository {
 
     val settings: StateFlow<Settings>
 
+    val loaded: StateFlow<Boolean>
+
     suspend fun refresh(): Settings
 
     suspend fun update(param: UpdateSettingsParam): Settings

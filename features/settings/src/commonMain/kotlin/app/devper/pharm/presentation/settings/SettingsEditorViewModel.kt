@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.onEach
 
 
 class SettingsEditorViewModel(
-    settings: SettingsProvider,
+    private val settings: SettingsProvider,
     private val storeSettings: SettingsRepository,
     private val printReceipt: PrintReceiptUseCase,
     uiPreferences: UiPreferencesProvider,
@@ -54,7 +54,7 @@ class SettingsEditorViewModel(
             .onEach { s ->
                 if (!hydrated) {
                     val fields = s.toForm()
-                    setState { copy(baseline = fields, form = fields) }
+                    setState { copy(baseline = fields, form = fields, loaded = settings.loaded.value) }
                     hydrated = true
                 }
             }
@@ -65,8 +65,7 @@ class SettingsEditorViewModel(
             block = { storeSettings.refresh() },
             onSuccess = { fresh ->
                 hydrated = true
-                val fields = fresh.toForm()
-                setState { copy(loading = false, baseline = fields, form = if (dirty) form else fields) }
+                setState { loadedFrom(fresh).copy(loading = false) }
             },
             onFailure = { e -> setState { copy(loading = false, errorState = SettingsUiStateError.LoadSettingsFailed(e)) } },
         )
@@ -76,10 +75,7 @@ class SettingsEditorViewModel(
         if (current.saving) return
         launchCatching(
             block = { storeSettings.refresh() },
-            onSuccess = { fresh ->
-                val fields = fresh.toForm()
-                setState { copy(baseline = fields, form = if (dirty) form else fields) }
-            },
+            onSuccess = { fresh -> setState { loadedFrom(fresh) } },
             onFailure = { e -> setState { copy(errorState = SettingsUiStateError.LoadSettingsFailed(e)) } },
         )
     }
@@ -153,6 +149,12 @@ class SettingsEditorViewModel(
     }
 
     fun dismissMessage() = setState { copy(messageState = null) }
+
+    private fun SettingsEditorUiState.loadedFrom(fresh: Settings): SettingsEditorUiState {
+        val fields = fresh.toForm()
+        val keepEdits = dirty && (loaded || baseline == fields)
+        return copy(baseline = fields, form = if (keepEdits) form else fields, loaded = true)
+    }
 
     private fun patch(transform: SettingsFormFields.() -> SettingsFormFields) {
         setState { copy(form = form.transform()) }

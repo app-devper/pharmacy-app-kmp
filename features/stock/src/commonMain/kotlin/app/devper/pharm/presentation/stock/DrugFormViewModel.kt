@@ -5,6 +5,7 @@ import app.devper.pharm.presentation.stock.exception.DrugFormUiStateError
 import app.devper.pharm.common.value.Money
 import app.devper.pharm.common.value.Quantity
 
+import app.devper.pharm.domain.extension.Tier
 import app.devper.pharm.domain.model.AltUnit
 import app.devper.pharm.domain.model.Drug
 import app.devper.pharm.domain.param.inventory.AddDrugParam
@@ -52,8 +53,11 @@ class DrugFormViewModel(
     fun onRemoveAltUnit(index: Int) = patch {
         copy(altUnits = altUnits.toMutableList().also { if (index in it.indices) it.removeAt(index) })
     }
-    fun onAltUnitName(index: Int, v: String) = updateAltUnit(index) { copy(name = v) }
-    fun onAltUnitFactor(index: Int, v: String) = updateAltUnit(index) { copy(factor = v.intOnly()) }
+    fun onAltUnitName(index: Int, v: String) = updateAltUnit(index) { copy(name = v, tierPrices = if (v == name) tierPrices else emptyMap()) }
+    fun onAltUnitFactor(index: Int, v: String) = updateAltUnit(index) {
+        val typed = v.intOnly()
+        copy(factor = typed, tierPrices = if (typed == factor) tierPrices else emptyMap())
+    }
     fun onAltUnitSellPrice(index: Int, v: String) = updateAltUnit(index) { copy(sellPrice = v.numericOnly()) }
     fun onAltUnitBarcode(index: Int, v: String) = updateAltUnit(index) { copy(barcode = v) }
     fun onAltUnitHidden(index: Int, v: Boolean) = updateAltUnit(index) { copy(hidden = v) }
@@ -94,6 +98,7 @@ class DrugFormViewModel(
                 sellPrice = if (it.sellPrice.isZero) "" else it.sellPrice.amount.toPlain(),
                 barcode = it.barcode.orEmpty(),
                 hidden = it.hidden,
+                tierPrices = it.prices - Tier.Retail,
             )
         },
         reportTypes = reportTypes.toSet(),
@@ -163,7 +168,7 @@ class DrugFormViewModel(
         name = name.trim(),
         factor = factor.toIntOrNull() ?: 0,
         sellPrice = Money(sellPrice.toDoubleOrNull() ?: 0.0),
-        prices = emptyMap(),
+        prices = tierPrices,
         barcode = barcode.takeIf { it.isNotBlank() }?.trim(),
         hidden = hidden,
     )

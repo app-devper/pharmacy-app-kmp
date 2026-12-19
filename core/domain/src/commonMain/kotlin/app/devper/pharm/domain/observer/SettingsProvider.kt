@@ -6,4 +6,5 @@ import kotlinx.coroutines.flow.StateFlow
 
 class SettingsProvider(private val settings: SettingsRepository) {
     val state: StateFlow<Settings> get() = settings.settings
+    val loaded: StateFlow<Boolean> get() = settings.loaded
 }

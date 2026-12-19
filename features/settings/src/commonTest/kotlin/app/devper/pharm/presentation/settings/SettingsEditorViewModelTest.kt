@@ -1,11 +1,19 @@
 package app.devper.pharm.presentation.settings
 
+import app.devper.pharm.common.ServerException
+import app.devper.pharm.common.error.CommonUiStateMessage
+import app.devper.pharm.domain.model.PharmacistInfo
+import app.devper.pharm.domain.model.Settings
+import app.devper.pharm.domain.model.StoreInfo
 import app.devper.pharm.domain.observer.SettingsProvider
+import app.devper.pharm.domain.param.settings.UpdateSettingsParam
 import app.devper.pharm.domain.repository.FakeSettingsRepository
+import app.devper.pharm.domain.repository.settings.SettingsRepository
 import app.devper.pharm.ui.common.runVmTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
-import app.devper.pharm.common.error.CommonUiStateMessage
 import app.devper.pharm.presentation.settings.exception.SettingsUiStateError
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,7 +54,7 @@ class SettingsEditorViewModelTest {
     )
 
     private fun vm(
-        repo: FakeSettingsRepository,
+        repo: SettingsRepository,
         d: app.devper.pharm.common.AppDispatchers,
         printer: StubPrinter = StubPrinter(),
         uiPrefs: app.devper.pharm.domain.repository.FakeUiPreferencesRepository =
@@ -307,4 +315,72 @@ class SettingsEditorViewModelTest {
         assertTrue(model.state.value.tabSaves)
     }
 
+    private class LateSettings(private val real: Settings, fetchedBefore: Boolean = false) : SettingsRepository {
+        var online = false
+        var lastUpdate: UpdateSettingsParam? = null
+            private set
+        private val state = MutableStateFlow(if (fetchedBefore) real else Settings())
+        private val fetched = MutableStateFlow(fetchedBefore)
+        override val settings: StateFlow<Settings> = state
+        override val loaded: StateFlow<Boolean> = fetched
+
+        override suspend fun refresh(): Settings {
+            if (!online) throw ServerException("offline")
+            state.value = real
+            fetched.value = true
+            return real
+        }
+
+        override suspend fun update(param: UpdateSettingsParam): Settings {
+            lastUpdate = param
+            return real
+        }
+    }
+
+    private val realSettings = Settings(
+        store = StoreInfo(name = "Real store"),
+        pharmacist = PharmacistInfo(name = "Real pharmacist"),
+    )
+
+    @Test
+    fun settings_that_never_loaded_cannot_be_saved_over_the_real_ones() = runVmTest { d ->
+        val repo = LateSettings(realSettings)
+        val model = vm(repo, d)
+        advanceUntilIdle()
+
+        model.onStoreName("Typed store")
+        model.submit()
+        advanceUntilIdle()
+
+        assertFalse(model.state.value.canSave)
+        assertNull(repo.lastUpdate)
+    }
+
+    @Test
+    fun a_late_first_load_replaces_a_form_built_on_defaults() = runVmTest { d ->
+        val repo = LateSettings(realSettings)
+        val model = vm(repo, d)
+        advanceUntilIdle()
+        model.onReceiptFooter("Thank you")
+
+        repo.online = true
+        model.reload()
+        advanceUntilIdle()
+
+        assertEquals("Real store", model.state.value.form.storeName)
+        assertEquals("Real pharmacist", model.state.value.form.pharmacistName)
+    }
+
+    @Test
+    fun settings_fetched_at_sign_in_can_be_saved_when_the_screen_reload_fails() = runVmTest { d ->
+        val repo = LateSettings(realSettings, fetchedBefore = true)
+        val model = vm(repo, d)
+        advanceUntilIdle()
+
+        model.onReceiptFooter("Thank you")
+        model.submit()
+        advanceUntilIdle()
+
+        assertEquals("Real pharmacist", repo.lastUpdate?.pharmacist?.name)
+    }
 }

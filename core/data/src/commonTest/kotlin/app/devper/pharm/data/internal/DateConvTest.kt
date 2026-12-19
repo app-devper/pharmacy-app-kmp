@@ -136,4 +136,14 @@ class DateConvTest {
         val original = LocalDateTime(2026, 5, 17, 14, 42, 30)
         assertEquals(original, original.toIso().parseLocalDateTimeOrNull())
     }
+
+    @Test
+    fun parseLocalDateOrNull_reads_a_bangkok_midnight_as_that_day() {
+        assertEquals(LocalDate(2027, 6, 30), "2027-06-29T17:00:00Z".parseLocalDateOrNull())
+    }
+
+    @Test
+    fun parseLocalDateOrNull_reads_an_early_morning_sale_as_the_bangkok_day() {
+        assertEquals(LocalDate(2026, 12, 18), "2026-12-17T23:30:00Z".parseLocalDateOrNull())
+    }
 }

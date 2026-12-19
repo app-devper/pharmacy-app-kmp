@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.devper.pharm.domain.extension.refundFor
 import app.devper.pharm.domain.model.SaleItemSnapshot
 import app.devper.pharm.domain.model.SaleSummary
 import app.devper.pharm.ui.designsystem.PharmDivider
@@ -121,6 +122,7 @@ fun ReturnSaleSheet(
                         ReturnLineRow(
                             item = item,
                             draftBaseQty = draft[item.id] ?: 0,
+                            refund = item.refundFor(draft[item.id] ?: 0, sale).amount,
                             enabled = !submitting,
                             onChange = { onLineQtyChange(item.id, it) },
                         )
@@ -184,6 +186,7 @@ fun ReturnSaleSheet(
 private fun ReturnLineRow(
     item: SaleItemSnapshot,
     draftBaseQty: Int,
+    refund: Double,
     enabled: Boolean,
     onChange: (displayQty: Int) -> Unit,
 ) {
@@ -191,7 +194,6 @@ private fun ReturnLineRow(
     val factor = if (item.unitFactor > 1) item.unitFactor else 1
     val draftDisplay = draftBaseQty / factor
     val maxDisplay = item.returnableDisplayQty
-    val refund = item.price.amount * draftBaseQty
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),

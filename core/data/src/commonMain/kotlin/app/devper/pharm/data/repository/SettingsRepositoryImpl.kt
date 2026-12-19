@@ -17,10 +17,14 @@ class SettingsRepositoryImpl(
     private val _settings = MutableStateFlow(Settings())
     override val settings: StateFlow<Settings> = _settings.asStateFlow()
 
+    private val _loaded = MutableStateFlow(false)
+    override val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
     override suspend fun refresh(): Settings {
         val dto = api.get()
         val mapped = dto.toDomain()
         _settings.value = mapped
+        _loaded.value = true
         return mapped
     }
 
@@ -28,6 +32,7 @@ class SettingsRepositoryImpl(
         val dto = api.put(param.toDto())
         val mapped = dto.toDomain()
         _settings.value = mapped
+        _loaded.value = true
         return mapped
     }
 }

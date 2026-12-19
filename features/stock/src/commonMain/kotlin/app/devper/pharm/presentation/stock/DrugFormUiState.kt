@@ -1,6 +1,7 @@
 package app.devper.pharm.presentation.stock
 
 import app.devper.pharm.common.AppException
+import app.devper.pharm.common.value.Money
 import app.devper.pharm.ui.common.EditFormUiState
 import kotlinx.datetime.LocalDate
 
@@ -64,6 +65,7 @@ data class AltUnitDraft(
     val sellPrice: String = "",
     val barcode: String = "",
     val hidden: Boolean = false,
+    val tierPrices: Map<String, Money> = emptyMap(),
 ) {
     val factorValid: Boolean get() = (factor.toIntOrNull() ?: 0) >= 2
     val sellPriceValid: Boolean get() = sellPrice.isOptionalPriceValid()
